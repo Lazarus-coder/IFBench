@@ -53,6 +53,23 @@ checker.check_following("I saw a cat and a dog today.")  # True
 `detectable_content:`, `detectable_format:`, `combination:`, `startend:`,
 `change_case:`, `punctuation:`) plus 58 IFBench OOD keys.
 
+## Generate with GPT-6.3 Astra
+
+From a source checkout, set `API_KEY` to your OpenAI key in the ignored `.env` file.
+The following command sends the benchmark prompts to OpenAI and incurs API charges.
+Use a smaller `--input-file` for a smoke test.
+
+```bash
+uv run python generate_responses.py --api-base https://api.openai.com/v1 --model gpt-6.3-astra --resume
+```
+
+The exact model ID [`gpt-6.3-astra`](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+selects the Responses API with `store=false`. The `--max-tokens` budget includes reasoning.
+Seed and temperature only apply to the existing Chat Completions path for other models.
+Incomplete, refused and empty Astra responses are recorded as blank answers.
+Review errors before scoring. Repeating the command with `--resume` retries blank
+answers, including refusals, which may incur further charges.
+
 ## How to run the evaluation
 You need two jsonl files, one the IFBench_test.jsonl file (in the data folder) and one your file with eval prompts and completions (see sample_output.jsonl as an example). Then run:
 ```bash

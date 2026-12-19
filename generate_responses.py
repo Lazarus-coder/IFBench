@@ -22,6 +22,24 @@ def load_prompts(input_file: str) -> list[dict]:
     return prompts
 
 
+def extract_answer(response: dict) -> str:
+    """Keep only completed answer text, never reasoning or partial output."""
+    if response.get("status") != "completed":
+        raise ValueError("Responses API did not complete the answer")
+    texts = []
+    for message in response["output"]:
+        if message.get("type") != "message" or message.get("phase") == "commentary":
+            continue
+        if message.get("status", "completed") != "completed":
+            raise ValueError("Incomplete answer message")
+        for part in message["content"]:
+            if part["type"] == "refusal":
+                raise ValueError("Model refused the prompt")
+            if part["type"] == "output_text":
+                texts.append(part["text"])
+    return "".join(texts)
+
+
 def generate_response(
     client: httpx.Client,
     api_base: str,
@@ -37,23 +55,33 @@ def generate_response(
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
 
-    payload = {
-        "model": model,
-        "messages": [{"role": "user", "content": prompt}],
-        "temperature": temperature,
-        "max_tokens": max_tokens,
-    }
-    if seed is not None:
-        payload["seed"] = seed
+    use_responses = model == "gpt-6.3-astra"
+    if use_responses:
+        endpoint = "responses"
+        payload = {"model": model, "input": prompt, "max_output_tokens": max_tokens, "store": False}
+    else:
+        endpoint = "chat/completions"
+        payload = {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        if seed is not None:
+            payload["seed"] = seed
 
     response = client.post(
-        f"{api_base.rstrip('/')}/chat/completions",
+        f"{api_base.rstrip('/')}/{endpoint}",
         headers=headers,
         json=payload,
         timeout=300,
     )
     response.raise_for_status()
-    return response.json()["choices"][0]["message"]["content"]
+    data = response.json()
+    answer = extract_answer(data) if use_responses else data["choices"][0]["message"]["content"]
+    if not isinstance(answer, str) or not answer.strip():
+        raise ValueError("Empty model answer")
+    return answer
 
 
 def main():
@@ -87,7 +115,7 @@ def main():
         "--temperature",
         type=float,
         default=settings.temperature,
-        help="Sampling temperature",
+        help="Sampling temperature (Chat Completions only)",
     )
     parser.add_argument(
         "--max-tokens",
@@ -99,7 +127,7 @@ def main():
         "--seed",
         type=int,
         default=settings.seed,
-        help="Random seed for reproducibility (omit for random)",
+        help="Random seed for reproducibility (Chat Completions only)",
     )
     parser.add_argument(
         "--api-key",
@@ -143,6 +171,9 @@ def main():
         with open(args.output_file, "r") as f:
             for line in f:
                 resp = json.loads(line)
+                answer = resp.get("response")
+                if not isinstance(answer, str) or not answer.strip():
+                    continue  # Retry previous error placeholders.
                 existing_prompts.add(resp["prompt"])
                 existing_responses.append(resp)
         print(f"Resuming: {len(existing_prompts)} prompts already completed")
