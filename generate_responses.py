@@ -131,8 +131,8 @@ def main():
     )
     parser.add_argument(
         "--api-key",
-        default=settings.api_key,
-        help="API key (if required)",
+        default=argparse.SUPPRESS,
+        help="API key (defaults to API_KEY if configured)",
     )
     parser.add_argument(
         "--workers",
@@ -146,7 +146,8 @@ def main():
         help="Resume from existing output file",
     )
 
-    args = parser.parse_args()
+    # Keep credentials out of ArgumentDefaultsHelpFormatter.
+    args = parser.parse_args(namespace=argparse.Namespace(api_key=settings.api_key))
 
     # Validate required settings
     if not args.model:

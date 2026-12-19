@@ -57,7 +57,8 @@ checker.check_following("I saw a cat and a dog today.")  # True
 
 From a source checkout, set `API_KEY` to your OpenAI key in the ignored `.env` file.
 The following command sends the benchmark prompts to OpenAI and incurs API charges.
-Use a smaller `--input-file` for a smoke test.
+For a smoke test, use a smaller `--input-file` and a separate `--output-file`.
+Resume matches prompts by text alone.
 
 ```bash
 uv run python generate_responses.py --api-base https://api.openai.com/v1 --model gpt-6.3-astra --resume

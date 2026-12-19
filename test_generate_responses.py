@@ -1,4 +1,5 @@
 import json
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -49,6 +50,18 @@ class GenerationTest(TestCase):
         self.assertEqual(self.payload, {"model": "other", "messages": [{"role": "user", "content": "prompt"}],
                                         "temperature": 0.5, "max_tokens": 128, "seed": 42})
 
+    def test_help_does_not_print_configured_key(self):
+        with (
+            patch.dict("os.environ", API_KEY="dummysecret"),
+            patch("sys.argv", ["generate_responses.py", "--help"]),
+            patch("sys.stdout", new_callable=StringIO) as output,
+            self.assertRaises(SystemExit) as stopped,
+        ):
+            main()
+        self.assertEqual(stopped.exception.code, 0)
+        self.assertIn("--api-key", output.getvalue())
+        self.assertNotIn("dummysecret", output.getvalue())
+
     def test_resume_retries_only_blanks_and_replaces_placeholders(self):
         with TemporaryDirectory() as tmp:
             source, target = Path(tmp)/"prompts.jsonl", Path(tmp)/"answers.jsonl"
@@ -56,8 +69,13 @@ class GenerationTest(TestCase):
             target.write_text('{"prompt":"done","response":"good"}\n{"prompt":"retry","response":""}\n')
             argv = ["generate_responses.py", "--model", "gpt-6.3-astra", "--input-file", str(source),
                     "--output-file", str(target), "--resume"]
-            with patch("sys.argv", argv), patch("generate_responses.generate_response", return_value="new") as call:
+            with (
+                patch.dict("os.environ", API_KEY="dummysecret"),
+                patch("sys.argv", argv),
+                patch("generate_responses.generate_response", return_value="new") as call,
+            ):
                 main()
             call.assert_called_once()
             self.assertEqual(call.call_args.args[3], "retry")
+            self.assertEqual(call.call_args.args[6], "dummysecret")
             self.assertEqual([json.loads(row)["response"] for row in target.read_text().splitlines()], ["good", "new"])
