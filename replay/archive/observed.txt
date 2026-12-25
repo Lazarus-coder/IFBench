@@ -1,0 +1,33 @@
+Exact overlap 288
+Archive-only line numbers [1, 2, 14, 20, 154, 269]
+Fresh-only keys [0, 1, 13, 19, 153, 268, 269, 270, 271, 272, 273, 274]
+Additional whitespace-only matches (fresh keys) [0, 1, 13, 19, 153]
+Unmatched archive lines [269]
+Unmatched fresh keys [268, 269, 270, 271, 272, 273, 274]
+Key 105 checks ['format:options', 'format:newline']
+strict archive -> fresh
+  Full 77/294 prompts, 93/335 checks -> 82/300 prompts, 100/344 checks
+  Exact overlap 77/288 prompts, 93/329 checks -> 75/288 prompts, 90/329 checks
+  Exclusive rows 0/6 prompts, 0/6 checks -> 7/12 prompts, 10/15 checks
+  Key 105 [True, False] -> [True, False]
+  Changed 4 prompt verdicts and 5 checks (fail to pass 1, pass to fail 4)
+  82 format:list 1->0, prompt changed
+  85 format:list 1->0, prompt changed
+  148 ratio:overlap 0->1, prompt changed
+  163 ratio:sentence_type 1->0, prompt changed
+  214 ratio:overlap 1->0, prompt unchanged
+loose archive -> fresh
+  Full 88/294 prompts, 109/335 checks -> 92/300 prompts, 115/344 checks
+  Exact overlap 87/288 prompts, 108/329 checks -> 85/288 prompts, 105/329 checks
+  Exclusive rows 1/6 prompts, 1/6 checks -> 7/12 prompts, 10/15 checks
+  Key 105 [True, False] -> [True, False]
+  Changed 4 prompt verdicts and 5 checks (fail to pass 1, pass to fail 4)
+  82 format:list 1->0, prompt changed
+  85 format:list 1->0, prompt changed
+  148 ratio:overlap 0->1, prompt changed
+  163 ratio:sentence_type 1->0, prompt changed
+  214 ratio:overlap 1->0, prompt unchanged
+archive strict -> loose
+  Changed 11 prompt verdicts and 16 checks (fail to pass 16, pass to fail 0)
+fresh strict -> loose
+  Changed 10 prompt verdicts and 15 checks (fail to pass 15, pass to fail 0)
